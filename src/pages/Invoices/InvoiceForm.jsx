@@ -10,6 +10,7 @@ import { useToast } from '../../components/ui/toast'
 import QuickProductModal from './QuickProductModal'
 import { customerLabel } from '../../lib/customer'
 import { today as localToday, errorText } from '../NonGst/shared'
+import { ProductPicker } from '../../components/ui/product-picker'
 
 const NEW_PRODUCT = '__new__'
 const TAX_RATES = ['0', '5', '12', '18', '28']
@@ -53,6 +54,14 @@ export default function InvoiceForm({ editing, customers, products, onProductCre
   const [saving, setSaving] = useState(false)
   // Index of the line item that asked for a new product, or null when the quick-add modal is closed.
   const [quickAddRow, setQuickAddRow] = useState(null)
+  // What was typed in the product search when "+ Add new product" was chosen.
+  const [quickAddName, setQuickAddName] = useState('')
+
+  // After a product is picked, jump straight to its quantity.
+  const focusQty = (i) => requestAnimationFrame(() => {
+    const el = document.getElementById(`inv-qty-${i}`)
+    el?.focus(); el?.select?.()
+  })
 
   useEffect(() => {
     if (editing) {
@@ -99,7 +108,7 @@ export default function InvoiceForm({ editing, customers, products, onProductCre
   // Seed the quick-add form with whatever the user already typed on that line.
   const quickAddInitial = () => {
     const it = items[quickAddRow] || {}
-    const initial = { name: it.product ? '' : it.description || '' }
+    const initial = { name: quickAddName || (it.product ? '' : it.description || '') }
     if (it.hsn_sac_code) initial.hsn_sac_code = it.hsn_sac_code
     if (UNITS.includes(it.unit)) initial.unit = it.unit
     if (it.unit_price) initial.price = it.unit_price
@@ -210,11 +219,19 @@ export default function InvoiceForm({ editing, customers, products, onProductCre
                 return (
                   <tr key={i}>
                     <td className="p-1.5">
-                      <Select value={it.product} onChange={(e) => onProductSelect(i, e.target.value)} className="h-8 text-xs">
-                        <option value="">— select —</option>
-                        <option value={NEW_PRODUCT}>+ Add new product…</option>
-                        {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                      </Select>
+                      <ProductPicker
+                        className="h-8 text-xs"
+                        products={products}
+                        value={it.product}
+                        onChange={(id) => { onProductSelect(i, id); focusQty(i) }}
+                        onAddNew={(typed) => { setQuickAddName(typed); onProductSelect(i, NEW_PRODUCT) }}
+                        detail={(p) => [
+                          `₹${Number(p.price || 0).toLocaleString('en-IN')}`,
+                          `${Number(p.tax_percentage || 0)}% GST`,
+                          p.unit,
+                          p.hsn_sac_code && `HSN ${p.hsn_sac_code}`,
+                        ].filter(Boolean).join(' · ')}
+                      />
                     </td>
                     <td className="p-1.5">
                       <Input className="h-8 text-xs" value={it.description} onChange={(e) => setItem(i, 'description', e.target.value)} placeholder="Description" />
@@ -226,7 +243,7 @@ export default function InvoiceForm({ editing, customers, products, onProductCre
                       <Input className="h-8 text-xs" value={it.unit} onChange={(e) => setItem(i, 'unit', e.target.value)} />
                     </td>
                     <td className="p-1.5">
-                      <Input className="h-8 text-xs" type="number" min="0" step="0.001" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} />
+                      <Input id={`inv-qty-${i}`} className="h-8 text-xs" type="number" min="0" step="0.001" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} />
                     </td>
                     <td className="p-1.5">
                       <Input className="h-8 text-xs" type="number" min="0" step="0.01" value={it.unit_price} onChange={(e) => setItem(i, 'unit_price', e.target.value)} />

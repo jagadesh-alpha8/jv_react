@@ -17,7 +17,12 @@ export function Dialog({ open, onOpenChange, children }) {
   )
 }
 
-export function DialogContent({ className, size = 'md', children, showClose = true, ...props }) {
+export function DialogContent({ className, size = 'md', children, showClose = true, onEscapeKeyDown, ...props }) {
+  // Esc inside an open dropdown (e.g. the product search) closes only that dropdown.
+  const handleEscape = (e) => {
+    if (e.target?.closest?.('[data-picker-panel]')) e.preventDefault()
+    onEscapeKeyDown?.(e)
+  }
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
@@ -34,6 +39,7 @@ export function DialogContent({ className, size = 'md', children, showClose = tr
           sizes[size],
           className
         )}
+        onEscapeKeyDown={handleEscape}
         {...props}
       >
         <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/70 to-transparent" />

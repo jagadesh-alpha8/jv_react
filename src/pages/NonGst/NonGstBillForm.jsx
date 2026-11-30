@@ -10,6 +10,7 @@ import { useToast } from '../../components/ui/toast'
 import QuickProductModal from '../Invoices/QuickProductModal'
 import { inr, today, errorText, PAYMENT_METHODS } from './shared'
 import { customerLabel } from '../../lib/customer'
+import { ProductPicker } from '../../components/ui/product-picker'
 
 const NEW_PRODUCT = '__new__'
 const UNITS = ['pcs', 'set', 'kg', 'ltr', 'hrs', 'mtr', 'box']
@@ -30,6 +31,14 @@ export default function NonGstBillForm({ editing, customers, products, onProduct
   const [saving, setSaving] = useState(false)
   // Index of the line that asked for a new product, or null when the quick-add modal is closed.
   const [quickAddRow, setQuickAddRow] = useState(null)
+  // What was typed in the product search when "+ Add new product" was chosen.
+  const [quickAddName, setQuickAddName] = useState('')
+
+  // After a product is picked, jump straight to its quantity.
+  const focusQty = (i) => requestAnimationFrame(() => {
+    const el = document.getElementById(`ng-qty-${i}`)
+    el?.focus(); el?.select?.()
+  })
 
   useEffect(() => {
     if (!editing) return
@@ -77,7 +86,7 @@ export default function NonGstBillForm({ editing, customers, products, onProduct
   // Seed the quick-add form with whatever was already typed on that line.
   const quickAddInitial = () => {
     const it = items[quickAddRow] || {}
-    const initial = { name: it.product ? '' : it.description || '' }
+    const initial = { name: quickAddName || (it.product ? '' : it.description || '') }
     if (UNITS.includes(it.unit)) initial.unit = it.unit
     if (it.rate) initial.price = it.rate
     return initial
@@ -185,15 +194,19 @@ export default function NonGstBillForm({ editing, customers, products, onProduct
               {items.map((it, i) => (
                 <tr key={i}>
                   <td className="p-1.5">
-                    <Select className="h-9 text-xs" value={it.product} onChange={(e) => onProductSelect(i, e.target.value)} aria-label="Product">
-                      <option value="">— type below —</option>
-                      <option value={NEW_PRODUCT}>+ Add new product…</option>
-                      {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                    </Select>
+                    <ProductPicker
+                      className="h-9 text-xs"
+                      placeholder="— type below —"
+                      products={products}
+                      value={it.product}
+                      onChange={(id) => { onProductSelect(i, String(id)); focusQty(i) }}
+                      onAddNew={(typed) => { setQuickAddName(typed); onProductSelect(i, NEW_PRODUCT) }}
+                      detail={(p) => `${inr(p.price)} · ${p.unit || 'pcs'}`}
+                    />
                   </td>
                   <td className="p-1.5"><Input className="h-9 text-xs" value={it.description} onChange={(e) => setItem(i, 'description', e.target.value)} placeholder="Item name" aria-label="Item" /></td>
                   <td className="p-1.5"><Input className="h-9 text-xs" value={it.unit} onChange={(e) => setItem(i, 'unit', e.target.value)} aria-label="Unit" /></td>
-                  <td className="p-1.5"><Input className="h-9 text-xs" type="number" min="0" step="0.001" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} aria-label="Quantity" /></td>
+                  <td className="p-1.5"><Input id={`ng-qty-${i}`} className="h-9 text-xs" type="number" min="0" step="0.001" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} aria-label="Quantity" /></td>
                   <td className="p-1.5"><Input className="h-9 text-xs" type="number" min="0" step="0.01" value={it.rate} onChange={(e) => setItem(i, 'rate', e.target.value)} placeholder="0.00" aria-label="Rate" /></td>
                   <td className="p-1.5 text-right font-mono text-xs">{inr(lineAmount(it) / 100)}</td>
                   <td className="p-1.5 text-center">
