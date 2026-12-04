@@ -177,7 +177,7 @@ export default function AppShell() {
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-white/[0.075] bg-[#090b13] lg:block">
+      <aside className="hidden w-56 shrink-0 border-r border-white/[0.075] bg-[#090b13] lg:block">
         <SidebarNav id="desktop" />
       </aside>
 
