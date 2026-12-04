@@ -1,7 +1,13 @@
 import axios from 'axios'
 
+// Live backend (AWS Lambda in Singapore). Set here in the code so the live site
+// does not depend on the VITE_API_URL setting in Vercel. Local `npm run dev`
+// still uses VITE_API_URL from .env.development (your local backend).
+const LIVE_API_URL = 'https://x26k7gjyc9.execute-api.ap-southeast-1.amazonaws.com/singapore'
+const API_URL = import.meta.env.PROD ? LIVE_API_URL : import.meta.env.VITE_API_URL
+
 const api = axios.create({
-  baseURL: `${import.meta.env.VITE_API_URL}/api`,
+  baseURL: `${API_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
   },
