@@ -97,7 +97,7 @@ function SidebarNav({ onNavigate, id }) {
           >
             {/* top gloss highlight */}
             <span aria-hidden className="pointer-events-none absolute -left-[10%] -right-[10%] -top-[40%] h-[85%] rounded-[50%] bg-gradient-to-b from-white/55 to-white/0" />
-            <span aria-hidden className="relative text-2xl font-semibold leading-none text-white [text-shadow:0_2px_3px_rgb(0_0_0/0.45)]">₹</span>
+            <BookOpen aria-hidden className="relative h-6 w-6 text-white drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]" strokeWidth={2.25} />
           </motion.div>
         </NavLink>
       </div>
